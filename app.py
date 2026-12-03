@@ -259,9 +259,10 @@ def post_likes(post_id):
 @app.get("/friendships")
 @login_required
 def friendships():
+    db = get_db()
+    me = g.user["userID"]
     friends = (
-        get_db()
-        .execute(
+        db.execute(
             """
             SELECT u.userID, u.username, f.friendshipDate
             FROM Friendships f
@@ -270,11 +271,189 @@ def friendships():
             WHERE f.status = 1 AND (f.userID1 = :me OR f.userID2 = :me)
             ORDER BY u.username
             """,
-            {"me": g.user["userID"]},
+            {"me": me},
         )
         .fetchall()
     )
-    return render_template("friendships.html", friends=friends)
+
+    incoming = db.execute(
+    """
+    SELECT u.userID, u.username, f.friendshipDate
+    FROM Friendships f
+    JOIN Users u ON u.userID = f.userID1
+    WHERE f.userID2 = :me
+      AND f.status = 0
+    ORDER BY f.friendshipDate DESC
+    """,
+    {"me": me},
+    ).fetchall()
+
+    outgoing = db.execute(
+    """
+    SELECT u.userID, u.username, f.friendshipDate
+    FROM Friendships f
+    JOIN Users u ON u.userID = f.userID2
+    WHERE f.userID1 = :me
+      AND f.status = 0
+    ORDER BY f.friendshipDate DESC
+    """,
+    {"me": me},
+    ).fetchall()
+
+    suggestions = db.execute(
+    """
+    WITH friend_edges AS (
+        SELECT userID1 AS personID, userID2 AS friendID
+        FROM Friendships
+        WHERE status = 1
+
+        UNION ALL
+
+        SELECT userID2 AS personID, userID1 AS friendID
+        FROM Friendships
+        WHERE status = 1
+    ),
+    my_friends AS (
+        SELECT friendID
+        FROM friend_edges
+        WHERE personID = :me
+    )
+    SELECT
+        u.userID,
+        u.username,
+        COUNT(DISTINCT mf.friendID) AS mutualCount
+    FROM my_friends mf
+    JOIN friend_edges fe ON fe.personID = mf.friendID
+    JOIN Users u ON u.userID = fe.friendID
+    WHERE fe.friendID <> :me
+      AND NOT EXISTS (
+          SELECT 1
+          FROM Friendships existing
+          WHERE
+              (existing.userID1 = :me AND existing.userID2 = fe.friendID)
+              OR
+              (existing.userID2 = :me AND existing.userID1 = fe.friendID)
+      )
+    GROUP BY u.userID, u.username
+    ORDER BY mutualCount DESC, u.username
+    """,
+    {"me": me},
+    ).fetchall()
+    
+    return render_template("friendships.html", friends=friends, incoming=incoming, outgoing=outgoing, suggestions=suggestions,)
+
+@app.post("/friend-requests/<int:user_id>")
+@login_required
+def send_friend_request(user_id):
+    me = g.user["userID"]
+
+    if user_id == me:
+        flash("You cannot send a friend request to yourself.", "error")
+        return redirect(url_for("friendships"))
+
+    db = get_db()
+    target = db.execute(
+        "SELECT userID FROM Users WHERE userID = ?",
+        (user_id,),
+    ).fetchone()
+
+    if target is None:
+        abort(404)
+
+    try:
+        with db:
+            db.execute(
+                """
+                INSERT INTO Friendships
+                    (userID1, userID2, status, friendshipDate)
+                VALUES (?, ?, 0, ?)
+                """,
+                (me, user_id, date.today().isoformat()),
+            )
+        flash("Friend request sent.", "success")
+    except sqlite3.IntegrityError:
+        flash("A friendship or friend request already exists.", "error")
+
+    return redirect(url_for("friendships"))
+
+@app.post("/friend-requests/<int:sender_id>/accept")
+@login_required
+def accept_friend_request(sender_id):
+    db = get_db()
+
+    with db:
+        result = db.execute(
+            """
+            UPDATE Friendships
+            SET status = 1,
+                friendshipDate = ?
+            WHERE userID1 = ?
+              AND userID2 = ?
+              AND status = 0
+            """,
+            (
+                date.today().isoformat(),
+                sender_id,
+                g.user["userID"],
+            ),
+        )
+
+    if result.rowcount == 0:
+        flash("Friend request was not found.", "error")
+    else:
+        flash("Friend request accepted.", "success")
+
+    return redirect(url_for("friendships"))
+
+@app.post("/friend-requests/<int:sender_id>/reject")
+@login_required
+def reject_friend_request(sender_id):
+    db = get_db()
+
+    with db:
+        result = db.execute(
+            """
+            DELETE FROM Friendships
+            WHERE userID1 = ?
+              AND userID2 = ?
+              AND status = 0
+            """,
+            (sender_id, g.user["userID"]),
+        )
+
+    if result.rowcount == 0:
+        flash("Friend request was not found.", "error")
+    else:
+        flash("Friend request rejected.", "success")
+
+    return redirect(url_for("friendships"))
+
+@app.post("/friends/<int:user_id>/remove")
+@login_required
+def remove_friend(user_id):
+    me = g.user["userID"]
+    db = get_db()
+
+    with db:
+        result = db.execute(
+            """
+            DELETE FROM Friendships
+            WHERE status = 1
+              AND (
+                    (userID1 = ? AND userID2 = ?)
+                    OR
+                    (userID1 = ? AND userID2 = ?)
+              )
+            """,
+            (me, user_id, user_id, me),
+        )
+
+    if result.rowcount == 0:
+        flash("Friendship was not found.", "error")
+    else:
+        flash("Friend removed.", "success")
+
+    return redirect(url_for("friendships"))
 
 
 @app.post("/posts/<int:post_id>/like")
