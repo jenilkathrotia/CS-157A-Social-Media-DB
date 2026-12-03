@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Likes{% endblock %}
+{% block content %}
+<h1>Likes</h1>
+<p class="meta">Post by {{ post.username }}</p>
+{% for user in users %}
+<p class="card">
+  <a href="{{ url_for('user_posts', user_id=user.userID) }}">{{ user.username }}</a>
+</p>
+{% else %}
+<p class="meta">No likes yet.</p>
+{% endfor %}
+<a class="button secondary" href="{{ url_for('feed') }}">Back to feed</a>
+{% endblock %}
