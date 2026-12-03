@@ -118,7 +118,7 @@ FRIENDSHIPS = [
     (14, 12, 0, "2026-08-02"),
 ]
 
-# (senderID, reciverID, messageContent, sentDate). Only accepted friends message.
+# (senderID, receiverID, messageContent, sentDate). Only accepted friends message.
 MESSAGES = [
     (1, 2, "Ramen on Friday? I can get there by six.", "2026-08-03"),
     (2, 1, "Yes! I will meet you outside.", "2026-08-03"),
@@ -167,7 +167,7 @@ def seed(conn):
             FRIENDSHIPS,
         )
         conn.executemany(
-            "INSERT INTO Messages (senderID, reciverID, messageContent, sentDate) VALUES (?, ?, ?, ?)",
+            "INSERT INTO Messages (senderID, receiverID, messageContent, sentDate) VALUES (?, ?, ?, ?)",
             MESSAGES,
         )
 
