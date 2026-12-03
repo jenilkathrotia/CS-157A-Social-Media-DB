@@ -1,13 +1,127 @@
 {% extends "base.html" %}
+
 {% block title %}Friends{% endblock %}
+
 {% block content %}
-<h1>Your friends</h1>
-{% for friend in friends %}
-<article class="card">
-  <a href="{{ url_for('user_posts', user_id=friend.userID) }}">{{ friend.username }}</a>
-  <div class="meta">Friends since {{ friend.friendshipDate }}</div>
-</article>
-{% else %}
-<p class="meta">No accepted friendships yet.</p>
-{% endfor %}
+<h1>Friends</h1>
+
+<section>
+  <h2>Your friends</h2>
+
+  {% for friend in friends %}
+  <article class="card">
+    <a href="{{ url_for('user_posts', user_id=friend.userID) }}">
+      {{ friend.username }}
+    </a>
+
+    <div class="meta">
+      Friends since {{ friend.friendshipDate }}
+    </div>
+
+    <div class="actions">
+      <form
+        method="post"
+        action="{{ url_for('remove_friend', user_id=friend.userID) }}"
+        onsubmit="return confirm('Remove {{ friend.username }} as a friend?')"
+      >
+        <button class="danger">Remove friend</button>
+      </form>
+    </div>
+  </article>
+  {% else %}
+  <p class="meta">No accepted friendships yet.</p>
+  {% endfor %}
+</section>
+
+
+<section>
+  <h2>Received requests</h2>
+
+  {% for incoming_request in incoming %}
+  <article class="card">
+    <a href="{{ url_for('user_posts', user_id=incoming_request.userID) }}">
+      {{ incoming_request.username }}
+    </a>
+
+    <div class="meta">
+      Request received {{ incoming_request.friendshipDate }}
+    </div>
+
+    <div class="actions">
+      <form
+        method="post"
+        action="{{ url_for(
+          'accept_friend_request',
+          sender_id=incoming_request.userID
+        ) }}"
+      >
+        <button>Accept</button>
+      </form>
+
+      <form
+        method="post"
+        action="{{ url_for(
+          'reject_friend_request',
+          sender_id=incoming_request.userID
+        ) }}"
+      >
+        <button class="danger">Reject</button>
+      </form>
+    </div>
+  </article>
+  {% else %}
+  <p class="meta">No received friend requests.</p>
+  {% endfor %}
+</section>
+
+
+<section>
+  <h2>Sent requests</h2>
+
+  {% for outgoing_request in outgoing %}
+  <article class="card">
+    <a href="{{ url_for('user_posts', user_id=outgoing_request.userID) }}">
+      {{ outgoing_request.username }}
+    </a>
+
+    <div class="meta">
+      Request sent {{ outgoing_request.friendshipDate }}
+    </div>
+  </article>
+  {% else %}
+  <p class="meta">No sent friend requests.</p>
+  {% endfor %}
+</section>
+
+
+<section>
+  <h2>People you may know</h2>
+
+  {% for suggestion in suggestions %}
+  <article class="card">
+    <a href="{{ url_for('user_posts', user_id=suggestion.userID) }}">
+      {{ suggestion.username }}
+    </a>
+
+    <div class="meta">
+      {{ suggestion.mutualCount }}
+      {{ "mutual friend" if suggestion.mutualCount == 1 else "mutual friends" }}
+    </div>
+
+    <div class="actions">
+      <form
+        method="post"
+        action="{{ url_for(
+          'send_friend_request',
+          user_id=suggestion.userID
+        ) }}"
+      >
+        <button>Send friend request</button>
+      </form>
+    </div>
+  </article>
+  {% else %}
+  <p class="meta">No friend suggestions currently available.</p>
+  {% endfor %}
+</section>
 {% endblock %}
