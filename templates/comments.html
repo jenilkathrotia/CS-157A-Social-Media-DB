@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Comments{% endblock %}
+{% block content %}
+<h1>Comments</h1>
+<p class="meta">Post by {{ post.username }}</p>
+<form class="card" method="post">
+  <label for="content">Add a comment</label>
+  <textarea id="content" name="content" maxlength="{{ max_length }}" required></textarea>
+  <button>Comment</button>
+</form>
+{% for comment in comments %}
+<article class="card">
+  <div class="meta">
+    <a href="{{ url_for('user_posts', user_id=comment.userID) }}">{{ comment.username }}</a>
+    · {{ comment.commentDate }}
+  </div>
+  <p class="content">{{ comment.content }}</p>
+</article>
+{% else %}
+<p class="meta">No comments yet.</p>
+{% endfor %}
+<a class="button secondary" href="{{ url_for('feed') }}">Back to feed</a>
+{% endblock %}

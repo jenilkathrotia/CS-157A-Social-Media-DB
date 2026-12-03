@@ -2,6 +2,14 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <h1>{{ title }}</h1>
+{% if profile_friends is defined and profile_friends %}
+<section class="card">
+  <h2 style="font-size: 1.1rem; margin: 0 0 8px;">Friends of this user</h2>
+  {% for friend in profile_friends %}
+    <div><a href="{{ url_for('user_posts', user_id=friend.userID) }}">{{ friend.username }}</a></div>
+  {% endfor %}
+</section>
+{% endif %}
 {% if show_form %}
 <form class="card" method="post" action="{{ url_for('create_post') }}">
   <label for="content">Share a post</label>
@@ -15,6 +23,19 @@
     <a href="{{ url_for('user_posts', user_id=post.userID) }}">{{ post.username }}</a> · {{ post.postDate }}
   </div>
   <p class="content">{{ post.content }}</p>
+  <div class="actions">
+    <a class="button secondary" href="{{ url_for('post_likes', post_id=post.postID) }}">
+      {{ post.likeCount }} {{ "like" if post.likeCount == 1 else "likes" }}
+    </a>
+    <a class="button secondary" href="{{ url_for('post_comments', post_id=post.postID) }}">
+      {{ post.commentCount }} {{ "comment" if post.commentCount == 1 else "comments" }}
+    </a>
+    {% if post.userID != g.user.userID %}
+    <form method="post" action="{{ url_for('toggle_like', post_id=post.postID) }}">
+      <button class="secondary">{{ "Unlike" if post.likedByMe else "Like" }}</button>
+    </form>
+    {% endif %}
+  </div>
   {% if post.userID == g.user.userID %}
   <div class="actions">
     <a class="button secondary" href="{{ url_for('edit_post', post_id=post.postID) }}">Edit</a>
