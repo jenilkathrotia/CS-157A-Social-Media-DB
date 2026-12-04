@@ -30,6 +30,27 @@ flowchart LR
 
 ![ER Diagram](Final_ER.jpg)
 
+## BCNF
+All six relations are in BCNF because every non-trivial functional dependency has a candidate key as its determinant:
+
+Users:
+userID → username, email, password, bio, joinDate
+
+Posts:
+postID → userID, content, postDate
+
+Comments:
+commentID → postID, userID, content, commentDate
+
+Likes:
+(postID, userID) → LikeDate
+
+Friendships:
+(userID1, userID2) → status, friendshipDate
+
+Messages:
+messageID → senderID, receiverID, messageContent, sentDate
+
 ## Run
 
 ```bash
