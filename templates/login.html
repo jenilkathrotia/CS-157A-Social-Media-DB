@@ -9,4 +9,8 @@
   <input id="password" name="password" type="password" autocomplete="current-password" required>
   <button>Log in</button>
 </form>
+<p>
+  Don't have an account?
+  <a href="{{ url_for('register') }}">Create an account</a>
+</p>
 {% endblock %}
