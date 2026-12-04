@@ -38,7 +38,11 @@
       <a class="brand" href="{{ url_for('feed') }}">Social</a>
       {% if g.user %}
         <a href="{{ url_for('friendships') }}">Friends</a>
-        <a href="{{ url_for('user_posts', user_id=g.user.userID) }}">{{ g.user.username }}</a>
+        <a href="{{ url_for('messages') }}">Messages</a>
+        <a href="{{ url_for('edit_profile') }}">Edit profile</a>
+        <a href="{{ url_for('user_posts', user_id=g.user.userID) }}">
+          {{ g.user.username }}
+        </a>
         <form method="post" action="{{ url_for('logout') }}"><button class="secondary">Log out</button></form>
       {% endif %}
     </nav>
