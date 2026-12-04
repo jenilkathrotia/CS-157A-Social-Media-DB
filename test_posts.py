@@ -61,9 +61,23 @@ def main():
         assert "priya_nair" in likes_page.get_data(as_text=True)
         assert client.get("/posts/999/likes").status_code == 404
         friendships_page = client.get("/friendships").get_data(as_text=True)
+        # Accepted friends are displayed.
         assert "jordan_reyes" in friendships_page
         assert "priya_nair" in friendships_page
-        assert "nina_petrova" not in friendships_page
+        
+        # Nina's pending request is displayed under received requests.
+        assert "Received requests" in friendships_page
+        assert "nina_petrova" in friendships_page
+        
+        # Nina is still pending, not accepted.
+        assert scalar(
+            """
+            SELECT status
+            FROM Friendships
+            WHERE userID1 = 15 AND userID2 = 1
+            """
+        ) == 0
+
 
         # Comments and friends of friends are visible through profile views.
         comments_page = client.get("/posts/1/comments")
