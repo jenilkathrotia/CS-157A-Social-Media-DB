@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Messages{% endblock %}
+
+{% block content %}
+<h1>Messages</h1>
+
+{% for friend in friends %}
+<article class="card">
+  <a href="{{ url_for('conversation', user_id=friend.userID) }}">
+    Message {{ friend.username }}
+  </a>
+</article>
+{% else %}
+<p class="meta">You need an accepted friend before sending messages.</p>
+{% endfor %}
+{% endblock %}
