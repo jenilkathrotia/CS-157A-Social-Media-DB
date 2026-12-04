@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Conversation{% endblock %}
+
+{% block content %}
+<h1>Conversation with {{ other_user.username }}</h1>
+
+<form class="card" method="post">
+  <label for="content">Message</label>
+  <textarea
+    id="content"
+    name="content"
+    maxlength="{{ max_length }}"
+    required
+  ></textarea>
+
+  <button>Send</button>
+</form>
+
+{% for message in messages %}
+<article class="card">
+  <div class="meta">
+    {{ message.senderUsername }} · {{ message.sentDate }}
+  </div>
+
+  <p class="content">{{ message.messageContent }}</p>
+
+  {% if message.senderID == g.user.userID %}
+  <form
+    method="post"
+    action="{{ url_for('delete_message', message_id=message.messageID) }}"
+    onsubmit="return confirm('Delete this message?')"
+  >
+    <button class="danger">Delete</button>
+  </form>
+  {% endif %}
+</article>
+{% else %}
+<p class="meta">No messages yet.</p>
+{% endfor %}
+{% endblock %}
